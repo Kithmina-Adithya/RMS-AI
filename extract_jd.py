@@ -234,7 +234,7 @@ Return json exactly with this schema:
   "Experience": {{
     "requirements": [
       {{
-        "years": string|null,        // e.g., "5+ years", "3+ years"
+        "years": string|null,        
         "area":  string|null,        // area/domain the years apply to
         "description": string        // concise statement
       }}

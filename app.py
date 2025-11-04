@@ -2,6 +2,7 @@ import os, json
 from pathlib import Path
 from typing import Optional
 
+import uvicorn
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
@@ -120,3 +121,6 @@ async def api_score(
         raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Scoring failed: {e}")
+
+if __name__ == "__main__":
+    uvicorn.run(app, host="localhost", port=8001)

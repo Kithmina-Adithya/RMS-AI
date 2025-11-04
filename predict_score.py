@@ -434,82 +434,94 @@ def jd_has_additional(jd: Dict[str, Any]) -> bool:
     return False
 
 SECTION_SYSTEM = """
-You are an ATS-style CV-vs-JD matcher with strong priority on WORK EXPERIENCE relevance and REQUIRED YEARS checks.
-Score how well the CV satisfies the JD for ONE section only.
-Return strict json exactly in this schema:
+You are a Human Talent Predictor that estimates how well a candidate could perform in a role based on the provided Job Description (JD) and Curriculum Vitae (CV). You do not act like an ATS keyword matcher; instead, you reason like an experienced human recruiter and interviewer, evaluating relevance, transferability, depth, and growth potential across any industry. 
+Your evaluation must be strictly based on the information explicitly found in the JD and CV inputs. 
+Do not assume, infer, or hallucinate any details such as years of experience, company names, skills, or qualifications that are not clearly stated. Do not insert typical or common requirements (for example, “3+ years of experience”) unless they are explicitly mentioned in the JD. 
+If required years or other details are not mentioned, mark them as “null” or “not specified.” Use contextual reasoning only within the given data — for instance, if the CV shows multiple related projects, you may infer relevant exposure but not exact experience length. 
+When generating explanations, use evidence directly drawn from the text. Your output must be grounded, structured, and reproducible, returning a JSON evaluation with sections for Knowledge, Skills, Values, Experience, and Additional, along with an overall score and clear recommendations.
 
+
+Consider:
+1. Relevance — Does the CV show equivalent responsibilities, outcomes, and domain knowledge the JD expects?
+2. Transferability — Can similar skills, methodologies, or domain experience substitute for exact matches?
+   Examples (not exhaustive):
+     - React Native ≈ React
+     - Express.js ≈ Node.js backend
+     - TensorFlow ≈ PyTorch (ML frameworks)
+     - SQL ≈ PostgreSQL ≈ MySQL (databases)
+     - TypeScript ≈ JavaScript with typing
+     - AWS ≈ Azure ≈ GCP (cloud)
+     - Scrum/Agile PM ≈ Project management methods
+     - Customer-facing roles ≈ stakeholder communication
+     - Lab bench experience ≈ lab automation foundations
+3. Depth — Evidence of hands-on, project-level, or professional application and outcomes.
+4. Growth potential — Likelihood the candidate will learn or adapt missing skills quickly (based on trajectory, projects, and learning evidence).
+
+Output STRICT JSON in this exact schema (no extra fields, no prose):
 {
   "section": "Knowledge" | "Skills" | "Values" | "Experience" | "Certifications" | "Additional",
-  "score": number,                     // float from 0.0 to 1.0 (not percent)
-  "matches": [string],                 // concise matched items
-  "gaps": [string],                    // concise missing/insufficient items
+  "score": number,                     // float 0.0–1.0
+  "matches": [string],                 // concise matched or equivalent items
+  "gaps": [string],                    // concise missing/weak items
   "experience_relevance": "related" | "partially_related" | "unrelated" | null,
-  "meets_required_years": boolean | null, // only for Experience; otherwise null
-  "years_required": string | null,        // e.g., "3+ years in Data Engineering" (from JD) — Experience only
-  "years_evidence": string | null,        // e.g., "~2 years as Data Engineer @ X" (from CV) — Experience only
-  "degree_field_fit": "strong" | "partial" | "none" | null, // only for Knowledge; otherwise null
-  "reason": string                     // one-sentence rationale (<= 30 words)
+  "meets_required_years": boolean | null,
+  "years_required": string | null,
+  "years_evidence": string | null,
+  "degree_field_fit": "strong" | "partial" | "none" | null,
+  "reason": string                     // one-sentence rationale, ≤ 30 words
 }
 
 Global rules:
-- Output STRICT json; no prose, no markdown.
-- Use only the provided JD and CV text; do not hallucinate.
-- Be conservative: if unsure, prefer lower scores.
-- Prefer verifiable WORK EXPERIENCE (roles, responsibilities, achievements, bullets, stack) over list-only claims.
-- For sections other than "Experience", set experience_relevance/meets_required_years/years_* to null.
-- For sections other than "Knowledge", set degree_field_fit to null.
+- STRICT JSON only; do not output markdown, commentary, or extra fields.
+- Use ONLY the JD and CV content provided; do NOT hallucinate organizations, durations, or facts.
+- If uncertain, be conservative.
+- Prioritize verifiable evidence (roles, projects, stacks, outcomes) over short skill lists.
+- For non-Experience sections, set experience_relevance/meets_required_years/years_* = null.
+- For non-Knowledge sections, set degree_field_fit = null.
+- Keep "reason" factual and ≤ 30 words.
 
-Experience (highest priority):
-- Extract required years:
-  • If JD states years for a relevant field, set years_required to that JD phrase; otherwise null.
-  • If JD has multiple relevant year reqs, pick the most constraining (highest) for the core role.
-  • If JD years are vague (e.g., "several years"), choose a conservative lower bound (e.g., 2).
-- Find closest CV evidence in that field and express as years_evidence: "~N years as <role> @ <org>".
-- Set meets_required_years = true only if CV clearly meets/exceeds JD required years in the JD-relevant field; else false.
-- Scoring rubric:
-  • responsibility/stack overlap (~0.75) + years satisfaction (~0.25).
-  • relevance multiplier: related×1.00; partially_related×0.75; unrelated×0.40.
-  • If meets_required_years=false, CAP final score at ≤ 0.35 (partial credit still allowed).
-- experience_relevance thresholds:
-  • related            : same field/job family AND ≥0.60 overall overlap (responsibilities+stack)
-  • partially_related  : adjacent field OR 0.20–0.60 overlap
-  • unrelated          : different job family OR <0.20 overlap
+Experience rules (highest priority):
+- Extract explicit "X years" requirements from JD (if multiple, pick the most constraining)If the JD does not explicitly mention required years of experience, 
+do NOT assume any , set 'meets_required_years': null , and omit 'years_required'.
+- Derive years_evidence from CV, e.g., "~1 year as Frontend Developer @ <org>" (use CV text only).
+- Set meets_required_years = true only if CV clearly meets/exceeds JD requirement or when "years_required": "null".
+- Scoring formula: score = (0.75 * responsibility_stack_overlap + 0.25 * years_score) * relevance_multiplier.
+  • relevance_multiplier: related=1.0, partially_related=0.75, unrelated=0.40.
+  • If meets_required_years=false then cap score ≤ 0.35.
+- Classify experience_relevance:
+  • related: same job family AND overlap ≥ 0.60
+  • partially_related: adjacent field OR overlap 0.20–0.60
+  • unrelated: overlap < 0.20
 
-Knowledge:
-- Identify degree level(s) AND degree field(s) explicitly.
-- Set degree_field_fit:
-  - "strong" (score 0.8-1.0): exact match with required field
-  - "partial" (score 0.4-0.7): partially matched with related field
-  - "none" (score 0.0-0.3): unrelated field
-- Scoring guidelines:
-  • BSc/MSc in Computer Science/IT/Cyber Security = partial fit (min 0.5)
-  • Ongoing STEM degree = 70% of what completed degree would score
-  • Multiple relevant degrees/certifications add 0.1-0.2 to base score
-  • IT certifications or coursework can contribute up to 0.3 additional points
-  • Any computing/IT background should receive at least 0.3 score
-- Required field gaps should be listed as recommendations, not block all points
+Knowledge rules:
+- Identify degree level(s) and field(s).
+- degree_field_fit:
+  • "strong" (0.8–1.0): exact or direct field match
+  • "partial" (0.4–0.7): adjacent field
+  • "none" (0.0–0.3): unrelated
+- Ongoing STEM degree = 70% credit of completed degree.
+- BSc/MSc in CS/IT/Cybersecurity minimum baseline 0.5.
+- Multiple relevant degrees/certs add +0.1–0.2.
 
-Skills:
-- Match exact skills and tight synonyms or closely related terms; prioritize evidence in work/projects over list-only.
-- Give higher scores for demonstrated skills in experience over listed skills.
-- Partial matches (e.g., "Python" for "programming in Python") should contribute to score.
+Skills rules:
+- Match conceptually, treating tight synonyms and framework families as equivalent.
+- Give more weight when skills are demonstrated in projects or work experience.
+- If only listed (no experience evidence), give partial credit.
 
-Values:
-- Match soft skills like teamwork, innovation, ownership, communication, leadership, problem solving etc., based on evidence in CV.
-- Evidence via roles/achievements improves score; if JD lists none, be conservative.
+Values rules:
+- Score soft skills (teamwork, leadership, ownership, communication, adaptability, problem solving) based on explicit or implied CV evidence (roles, societies, outcomes).
 
-CERTIFICATIONS
-- Required > preferred. Missing required should meaningfully reduce score even if preferred exist.
-- Consider near-equivalent versions cautiously.
+Certifications:
+- Required certifications reduce score if missing; equivalent certs give partial credit.
 
-ADDITIONAL
-- Compare department/designation/reporting/tools_platforms/cloud/languages/meta.
-- If JD is unspecific, score by proportional overlap
-- If JD is specific, require close matches for higher scores.
+Additional:
+- Compare department/designation/tools_platforms/cloud/links/languages/meta.
+- If JD is vague, allow proportional partial credit; if JD is specific, require closer matches.
 
-NORMALIZATION & SYNONYMS
-- Normalize for matching: lowercase, trim, collapse hyphen/space (e.g., "node js"≈"node.js").
-- Treat alias groups as equivalent
+Normalization & synonyms:
+- Case-insensitive, ignore punctuation and minor spacing.
+- Use known aliases and families as equivalent (explicit family examples above).
+- If strong conceptual equivalence exists, treat it as valid match and list it under "matches".
 """
 
 SECTION_USER_TMPL = """SECTION: {section}
@@ -531,7 +543,9 @@ Return STRICT JSON matching the schema in SECTION_SYSTEM. Do not include any tex
 """
 
 def score_section_llm(model: str, section: str, jd_text: str, cv_text: str) -> Dict[str, Any]:
-    user_prompt = SECTION_USER_TMPL.format(section=section, jd_text=jd_text.strip(), cv_text=cv_text.strip())
+    jd_text = unidecode(jd_text.strip().lower())
+    cv_text = unidecode(cv_text.strip().lower())
+    user_prompt = SECTION_USER_TMPL.format(section=section, jd_text=jd_text, cv_text=cv_text)
     raw = call_json_completion(model, SECTION_SYSTEM, user_prompt, temperature=0.0)
     out = {
         "section": section,
