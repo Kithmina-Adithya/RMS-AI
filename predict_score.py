@@ -11,21 +11,91 @@ try:
 except Exception:
     pass
 
+# --- Optional JSON file picker ---
+try:
+    import tkinter as tk
+    from tkinter import filedialog
+except Exception:
+    tk = None
+    filedialog = None
+
+def pick_json_file(title: str) -> str:
+    path = ""
+    if filedialog is not None:
+        try:
+            root = tk.Tk(); root.withdraw(); root.attributes("-topmost", True)
+            path = filedialog.askopenfilename(title=title, filetypes=[("JSON files","*.json"),("All files","*.*")]) or ""
+            root.destroy()
+        except Exception:
+            path = ""
+    if not path:
+        try:
+            path = input(f"{title} (enter path or press Enter to cancel): ").strip()
+        except KeyboardInterrupt:
+            return ""
+    return str(Path(path).expanduser().resolve()) if path else ""
+
 try:
     from unidecode import unidecode
 except Exception:  
     def unidecode(x: str) -> str:
         return x
 
+DELIMS = r"[,\|/;•\n]"
+
+def debug_api_config():
+    return  # Debug output disabled
+
+def debug_dump_blocks(blocks: Dict[str, Tuple[str,str]]):
+    # Debug function disabled to keep output clean
+    return
+
+def _split_tokens(x: str) -> List[str]:
+    if not isinstance(x, str):
+        return []
+    return [t.strip() for t in re.split(DELIMS, x) if t and t.strip()]
+
+def _walk_strings_for_keys(obj, keys: List[str]) -> List[str]:
+    out = []
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            kl = k.lower()
+            if any(kk in kl for kk in keys):
+                if isinstance(v, str):
+                    out.extend(_split_tokens(v))
+                elif isinstance(v, list):
+                    for it in v:
+                        if isinstance(it, str):
+                            out.extend(_split_tokens(it))
+                        else:
+                            out.extend(_walk_strings_for_keys(it, keys))
+                else:
+                    out.extend(_walk_strings_for_keys(v, keys))
+            else:
+                out.extend(_walk_strings_for_keys(v, keys))
+    elif isinstance(obj, list):
+        for it in obj:
+            out.extend(_walk_strings_for_keys(it, keys))
+    return out
+
+def _coalesce_lines(lines: List[str], prefix: str = "") -> str:
+    lines = [l.strip() for l in lines if isinstance(l, str) and l.strip()]
+    s = "\n".join(lines)
+    return (prefix + s) if (prefix and s) else (s or "(none)")
+
 try:
     from openai import OpenAI
 except ImportError as e:
     raise SystemExit("OpenAI SDK not installed. Run: pip install --upgrade openai") from e
 
-client = OpenAI(
-    base_url=os.getenv("OPENAI_BASE_URL"),
-    api_key=os.getenv("GROQ_API_KEY") or os.getenv("OPENAI_API_KEY")
-)
+# --- Client init (Groq default) ---
+BASE_URL = os.getenv("OPENAI_BASE_URL")
+API_KEY  = (os.getenv("GROQ_API_KEY") or os.getenv("OPENAI_API_KEY") or "").strip()
+if not API_KEY:
+    raise SystemExit("Missing API key. Set GROQ_API_KEY or OPENAI_API_KEY.")
+
+from openai import OpenAI
+client = OpenAI(base_url=BASE_URL, api_key=API_KEY)
 
 def read_json(path: str) -> Any:
     return json.loads(Path(path).read_text(encoding="utf-8"))
@@ -45,17 +115,40 @@ def call_json_completion(model: str, system_prompt: str, user_prompt: str, tempe
     Call Chat Completions in JSON mode.
     Important: prompts contain the word 'json' for response_format=json_object.
     """
-    resp = client.chat.completions.create(
-        model=model,
-        temperature=temperature,
-        response_format={"type": "json_object"},
-        messages=[
-            {"role": "system", "content": system_prompt},
-            {"role": "user",   "content": user_prompt},
-        ],
-    )
-    content = resp.choices[0].message.content
-    return try_load_json(content)
+    if os.getenv("DEBUG_API", "0") == "1":
+        debug_api_config()
+        
+    try:
+        resp = client.chat.completions.create(
+            model=model,
+            temperature=temperature,
+            response_format={"type": "json_object"},
+            messages=[
+                {"role": "system", "content": system_prompt},
+                {"role": "user",   "content": user_prompt},
+            ],
+        )
+        content = resp.choices[0].message.content
+        return try_load_json(content)
+    except Exception as e:
+        error_msg = str(e)
+        if "api_key" in error_msg.lower():
+            raise SystemExit(
+                "API Key Error: Please set GROQ_API_KEY environment variable with a valid key.\n"
+                "Use: $env:GROQ_API_KEY='your-key-here'"
+            )
+        elif "model" in error_msg.lower():
+            raise SystemExit(
+                f"Model Error: The model '{model}' may not be available.\n"
+                "For Groq, try: llama-3.1-8b-instant"
+            )
+        elif "connection" in error_msg.lower():
+            raise SystemExit(
+                "Connection Error: Could not reach the API.\n"
+                "Check your internet connection and OPENAI_BASE_URL setting."
+            )
+        else:
+            raise SystemExit(f"API Error: {error_msg}")
 
 
 def dedupe_list_str(xs: List[str]) -> List[str]:
@@ -70,89 +163,168 @@ def dedupe_list_str(xs: List[str]) -> List[str]:
         out.append(t)
     return out
 
-def flatten_cv_knowledge(cv: Dict[str, Any]) -> str:
-    items = cv.get("Knowledge", []) or []
-    lines = []
-    for it in items:
-        if not isinstance(it, dict): 
-            continue
-        deg = it.get("degree")
-        field = it.get("field")
-        inst = it.get("institution")
-        dates = " - ".join([d for d in [it.get("start_date"), it.get("end_date")] if d])
-        ongoing = " (ongoing)" if it.get("ongoing") else ""
-        parts = [p for p in [deg, field, inst, dates] if p]
-        if parts:
-            lines.append(" / ".join(parts) + ongoing)
-    return "\n".join(lines) if lines else "(none)"
+
+def _simple_text_overlap(jd_text: str, cv_text: str) -> float:
+    """Return a simple token-overlap ratio between JD and CV (0.0-1.0).
+    This is a lightweight deterministic fallback used when the LLM returns 0
+    but there is obvious lexical overlap that should not be scored as zero.
+    """
+    if not jd_text or not cv_text:
+        return 0.0
+    def toks(s: str):
+        s = re.sub(r"[^\w\s]", " ", s.lower())
+        parts = [p for p in re.split(r"\s+", s) if len(p) > 1]
+        return set(parts)
+
+    a = toks(jd_text)
+    b = toks(cv_text)
+    if not a or not b:
+        return 0.0
+    common = a.intersection(b)
+    ratio = len(common) / float(max(1, len(a)))
+    return max(0.0, min(1.0, ratio))
 
 
 def flatten_cv_skills(cv: Dict[str, Any]) -> str:
-    flat = cv.get("Skills", {}).get("flat", []) or []
+    skills = cv.get("Skills") or {}
+    flat = skills.get("flat") or []
+    if not flat and isinstance(skills.get("categories"), list):
+        for c in skills["categories"]:
+            flat.extend((c or {}).get("items") or [])
+    if not flat:
+        flat = _walk_strings_for_keys(cv, [
+            "skills", "technical", "tech_stack", "tech stack", "technologies",
+            "tools", "programming", "languages", "frameworks", "libraries", "databases", "cloud"
+        ])
     flat = dedupe_list_str(flat)
     return ", ".join(flat) if flat else "(none)"
 
-def flatten_cv_values(cv: Dict[str, Any]) -> str:
-    vals = cv.get("Values", []) or []
+def flatten_cv_experience(cv: Dict[str, Any]) -> str:
+    exp = cv.get("Experience") or {}
+    lines = []
+    for it in (exp.get("ProjectExperiences") or []):
+        if isinstance(it, dict):
+            title = it.get("title") or it.get("role") or "(project)"
+            org   = it.get("organization") or ""
+            dur   = " - ".join([d for d in [it.get("start_date"), it.get("end_date")] if d]) or ("ongoing" if it.get("ongoing") else "")
+            stack = ", ".join(it.get("tech_stack") or [])
+            bullets = "; ".join(it.get("bullets") or it.get("highlights") or [])
+            lines.append(f"[Project] {title} @ {org} ({dur}) | Stack: {stack} | {bullets}".strip(" |"))
+    for it in (exp.get("WorkExperiences") or []):
+        if isinstance(it, dict):
+            role = it.get("role") or it.get("title") or "(role)"
+            comp = it.get("company") or ""
+            dur  = " - ".join([d for d in [it.get("start_date"), it.get("end_date")] if d]) or ("ongoing" if it.get("ongoing") else "")
+            stack = ", ".join(it.get("tech_stack") or [])
+            bullets = "; ".join(it.get("bullets") or it.get("responsibilities") or it.get("achievements") or [])
+            lines.append(f"[Work] {role} @ {comp} ({dur}) | Stack: {stack} | {bullets}".strip(" |"))
+    if not lines:
+        for it in (cv.get("experience") or cv.get("work_experience") or cv.get("employment") or []):
+            if isinstance(it, dict):
+                role = it.get("role") or it.get("title") or ""
+                comp = it.get("company") or it.get("employer") or ""
+                dur  = it.get("duration") or (" - ".join(filter(None, [it.get("start"), it.get("end")])) if (it.get("start") or it.get("end")) else "")
+                desc = it.get("description") or "; ".join(it.get("responsibilities") or it.get("bullets") or [])
+                stack = ", ".join(it.get("tech") or it.get("stack") or it.get("tools") or [])
+                lines.append(" | ".join([s for s in [f"{role} @ {comp}", f"({dur})", f"Stack: {stack}", desc] if s]))
+        for it in (cv.get("projects") or []):
+            if isinstance(it, dict):
+                nm = it.get("name") or it.get("title") or ""
+                tech = ", ".join(it.get("tech") or it.get("stack") or it.get("tools") or [])
+                desc = it.get("summary") or "; ".join(it.get("bullets") or [])
+                lines.append(" | ".join([s for s in [f"[Project] {nm}", f"Stack: {tech}", desc] if s]))
+    return _coalesce_lines(lines)
+
+def flatten_cv_knowledge(cv: Dict[str, Any]) -> str:
+    items = cv.get("Knowledge") or []
+    lines = []
+    
+    # Mark STEM fields for better matching
+    stem_keywords = [
+        "computer", "computing", "cyber", "security", "digital", "forensics", 
+        "engineering", "science", "technology", "mathematics", "IT", "software",
+        "information", "data", "systems", "electronics", "programming"
+    ]
+    
+    def is_stem_field(text: str) -> bool:
+        return any(kw.lower() in text.lower() for kw in stem_keywords)
+    
+    for it in items if isinstance(items, list) else []:
+        if isinstance(it, dict):
+            deg = it.get("degree") or ""
+            field = it.get("field") or ""
+            inst = it.get("institution") or ""
+            dates = " - ".join([d for d in [it.get("start_date"), it.get("end_date")] if d])
+            ongoing = " (ongoing)" if it.get("ongoing") else ""
+            
+            # Mark STEM fields explicitly
+            if is_stem_field(deg) or is_stem_field(field):
+                deg = f"{deg} [STEM]" if deg else deg
+                field = f"{field} [STEM]" if field else field
+            
+            parts = [p for p in [deg, field, inst, dates] if p]
+            if parts: 
+                line = " / ".join(parts) + ongoing
+                lines.append(line)
+    
+    if not lines:
+        for it in (cv.get("education") or cv.get("Education") or []):
+            if isinstance(it, dict):
+                deg = it.get("degree") or it.get("qualification") or it.get("program") or ""
+                field = it.get("field") or it.get("specialization") or it.get("major") or ""
+                inst = it.get("institution") or it.get("university") or it.get("college") or ""
+                dates = it.get("duration") or (" - ".join([it.get("start"), it.get("end")]) if (it.get("start") or it.get("end")) else "")
+                
+                # Mark STEM fields explicitly here too
+                if is_stem_field(deg) or is_stem_field(field):
+                    deg = f"{deg} [STEM]" if deg else deg
+                    field = f"{field} [STEM]" if field else field
+                
+                s = " / ".join([p for p in [deg, field, inst, dates] if p])
+                if s: lines.append(s)
+        
+        if not lines and isinstance(cv.get("education"), str):
+            s = cv["education"]
+            if is_stem_field(s):
+                s += " [STEM]"
+            lines.append(s)
+    
+    return _coalesce_lines(lines)
+
+def flatten_cv_certs(cv: Dict[str, Any]) -> str:
+    certs = cv.get("Certifications") or []
     names = []
-    for v in vals:
-        if isinstance(v, dict) and v.get("name"):
-            names.append(v["name"])
-        elif isinstance(v, str):
-            names.append(v)
+    for c in certs if isinstance(certs, list) else []:
+        if isinstance(c, dict):
+            nm = c.get("name"); iss = c.get("issuer")
+            names.append(f"{nm} ({iss})" if nm and iss else (nm or ""))
+    if not names:
+        names = _walk_strings_for_keys(cv, ["certification", "certifications", "courses", "training", "license"])
     names = dedupe_list_str(names)
     return ", ".join(names) if names else "(none)"
 
-def flatten_cv_experience(cv: Dict[str, Any]) -> str:
-    exp = cv.get("Experience", {}) or {}
-    projs = exp.get("ProjectExperiences", []) or []
-    works = exp.get("WorkExperiences", []) or []
-    lines = []
-    for it in projs:
-        if not isinstance(it, dict):
-            continue
-        t = it.get("title") or "(project)"
-        role = it.get("role") or ""
-        org = it.get("organization") or ""
-        tech = ", ".join(it.get("tech_stack", []) or [])
-        hi  = "; ".join(it.get("highlights", []) or [])
-        lnks= ", ".join(it.get("links", []) or [])
-        line = f"[Project] {t} | Role: {role} | Org: {org} | Stack: {tech} | Highlights: {hi} | Links: {lnks}"
-        lines.append(line.strip(" |"))
-    for it in works:
-        if not isinstance(it, dict):
-            continue
-        t = it.get("title") or "(role)"
-        comp = it.get("company") or ""
-        tech = ", ".join(it.get("tech_stack", []) or [])
-        resp = "; ".join(it.get("responsibilities", []) or [])
-        ach  = "; ".join(it.get("achievements", []) or [])
-        lnks = ", ".join(it.get("links", []) or [])
-        line = f"[Work] {t} @ {comp} | Stack: {tech} | Resp: {resp} | Ach: {ach} | Links: {lnks}"
-        lines.append(line.strip(" |"))
-    return "\n".join(lines) if lines else "(none)"
-
-def flatten_cv_certs(cv: Dict[str, Any]) -> str:
-    certs = cv.get("Certifications", []) or []
+def flatten_cv_values(cv: Dict[str, Any]) -> str:
+    vals = cv.get("Values") or []
     names = []
-    for c in certs:
-        if isinstance(c, dict):
-            nm = c.get("name")
-            iss = c.get("issuer")
-            if nm and iss:
-                names.append(f"{nm} ({iss})")
-            elif nm:
-                names.append(nm)
+    for v in vals if isinstance(vals, list) else []:
+        if isinstance(v, dict) and v.get("name"): names.append(v["name"])
+        elif isinstance(v, str): names.append(v)
+    if not names:
+        names = _walk_strings_for_keys(cv, ["soft skills", "strengths", "core values"])
     names = dedupe_list_str(names)
     return ", ".join(names) if names else "(none)"
 
 def flatten_cv_additional(cv: Dict[str, Any]) -> str:
-    add = cv.get("Additional", {}) or {}
+    add = cv.get("Additional") or {}
     parts = []
-    for k in ["languages", "awards", "publications", "volunteering", "interests", "links", "other"]:
-        vals = add.get(k, []) or []
-        if vals:
-            parts.append(f"{k}: {', '.join(dedupe_list_str(vals))}")
+    for k in ["languages","awards","publications","volunteering","interests","links","other"]:
+        vals = add.get(k) or []
+        if vals: parts.append(f"{k}: {', '.join(dedupe_list_str(vals))}")
+    if not parts:
+        urls = dedupe_list_str(_walk_strings_for_keys(cv, ["github","linkedin","portfolio","website","url","link"]))
+        if urls: parts.append(f"links: {', '.join(urls)}")
+        langs = dedupe_list_str(_walk_strings_for_keys(cv, ["languages"]))
+        if langs: parts.append(f"languages: {', '.join(langs)}")
     return " | ".join(parts) if parts else "(none)"
 
 def flatten_jd_knowledge(jd: Dict[str, Any]) -> str:
@@ -169,7 +341,10 @@ def flatten_jd_knowledge(jd: Dict[str, Any]) -> str:
     return " | ".join(parts) if parts else "(none)"
 
 def flatten_jd_skills(jd: Dict[str, Any]) -> str:
-    flat = jd.get("Skills", {}).get("flat", []) or []
+    flat = jd.get("Skills", {}).get("flat") or []
+    if not flat and isinstance(jd.get("Skills", {}).get("categories"), list):
+        for c in jd["Skills"]["categories"]:
+            flat.extend((c or {}).get("items") or [])
     flat = dedupe_list_str(flat)
     return ", ".join(flat) if flat else "(none)"
 
@@ -232,7 +407,13 @@ def jd_has_knowledge(jd: Dict[str, Any]) -> bool:
     return any(k.get(x) for x in ["degree_levels", "fields", "domain_knowledge", "nice_to_have"])
 
 def jd_has_skills(jd: Dict[str, Any]) -> bool:
-    return bool(jd.get("Skills", {}).get("flat"))
+    s = jd.get("Skills", {}) or {}
+    # Accept either a flattened list or categorized skills
+    if s.get("flat"):
+        return True
+    if isinstance(s.get("categories"), list) and any((c or {}).get("items") for c in s.get("categories") or []):
+        return True
+    return False
 
 def jd_has_values(jd: Dict[str, Any]) -> bool:
     return bool(jd.get("Values"))
@@ -297,10 +478,16 @@ Experience (highest priority):
 Knowledge:
 - Identify degree level(s) AND degree field(s) explicitly.
 - Set degree_field_fit:
-  - "strong": degree field clearly aligns with JD domain/role responsibilities.
-  - "partial": somewhat related or broader STEM without direct alignment.
-  - "none": unrelated field.
-- If JD sets a minimum level and CV meets it with strong alignment, score materially higher; if none, score materially lower.
+  - "strong" (score 0.8-1.0): exact match with required field
+  - "partial" (score 0.4-0.7): partially matched with related field
+  - "none" (score 0.0-0.3): unrelated field
+- Scoring guidelines:
+  • BSc/MSc in Computer Science/IT/Cyber Security = partial fit (min 0.5)
+  • Ongoing STEM degree = 70% of what completed degree would score
+  • Multiple relevant degrees/certifications add 0.1-0.2 to base score
+  • IT certifications or coursework can contribute up to 0.3 additional points
+  • Any computing/IT background should receive at least 0.3 score
+- Required field gaps should be listed as recommendations, not block all points
 
 Skills:
 - Match exact skills and tight synonyms or closely related terms; prioritize evidence in work/projects over list-only.
@@ -344,21 +531,21 @@ Return STRICT JSON matching the schema in SECTION_SYSTEM. Do not include any tex
 """
 
 def score_section_llm(model: str, section: str, jd_text: str, cv_text: str) -> Dict[str, Any]:
-    user_prompt = (
-        SECTION_USER_TMPL.format(section=section)
-        + jd_text.strip() + "\n\nCV (normalized):\n" + cv_text.strip()
-    )
-    result = call_json_completion(model, SECTION_SYSTEM, user_prompt, temperature=0.0)
-    result = {
+    user_prompt = SECTION_USER_TMPL.format(section=section, jd_text=jd_text.strip(), cv_text=cv_text.strip())
+    raw = call_json_completion(model, SECTION_SYSTEM, user_prompt, temperature=0.0)
+    out = {
         "section": section,
-        "score": max(0.0, min(1.0, float(result.get("score", 0.0)))),
-        "matches": result.get("matches", []) or [],
-        "gaps": result.get("gaps", []) or [],
-        "reason": result.get("reason", "") or "",
+        "score": max(0.0, min(1.0, float(raw.get("score", 0.0)))),
+        "matches": dedupe_list_str(raw.get("matches", []) or []),
+        "gaps": dedupe_list_str(raw.get("gaps", []) or []),
+        "experience_relevance": raw.get("experience_relevance"),
+        "meets_required_years": raw.get("meets_required_years"),
+        "years_required": raw.get("years_required"),
+        "years_evidence": raw.get("years_evidence"),
+        "degree_field_fit": raw.get("degree_field_fit"),
+        "reason": raw.get("reason", "") or ""
     }
-    result["matches"] = dedupe_list_str(result["matches"])
-    result["gaps"] = dedupe_list_str(result["gaps"])
-    return result
+    return out
 
 DEFAULT_WEIGHTS = {
     "Knowledge": 0.15,
@@ -426,13 +613,124 @@ def match_and_score(cv: Dict[str, Any], jd: Dict[str, Any], model: str, weights:
     section_scores: Dict[str, Dict[str, Any]] = {}
     for section, weight in w.items():
         jd_text, cv_text = blocks[section]
+        if not cv_text or cv_text.strip() == "(none)":
+            section_scores[section] = {
+                "section": section,
+                "score": 0.0,
+                "matches": [],
+                "gaps": ["No CV evidence found for this section"],
+                "reason": "No CV evidence to compare."
+            }
+            continue
         section_result = score_section_llm(model, section, jd_text, cv_text)
-        section_result["score"] = round(section_result["score"] * 100.0, 2)
-        section_scores[section] = section_result
+        # Enforce schema rules from SECTION_SYSTEM:
+        # - For sections other than Experience, null out experience-related fields
+        # - For sections other than Knowledge, null out degree_field_fit
+        if section != "Experience":
+            section_result["experience_relevance"] = None
+            section_result["meets_required_years"] = None
+            section_result["years_required"] = None
+            section_result["years_evidence"] = None
+        if section != "Knowledge":
+            section_result["degree_field_fit"] = None
+
+        # Ensure score follows SECTION_SYSTEM: float from 0.0 to 1.0 (not percent)
+        section_result["score"] = max(0.0, min(1.0, float(section_result.get("score", 0.0))))
+
+        # Knowledge section degree field fit is handled entirely by the LLM
+        if section == "Knowledge":
+            # Only apply ongoing degree adjustment if needed
+            if "(ongoing)" in cv_text.lower() or "present" in cv_text.lower():
+                # Apply 70% multiplier to ongoing degrees as per system prompt
+                section_result["score"] *= 0.7
+
+        # Fallback policy: never return a raw 0.0 score for a section when
+        # the JD includes that section and the CV contains some evidence.
+        # We apply conservative non-zero floors depending on lexical overlap
+        # and section type so we don't over-credit but also never show 0.
+        try:
+            overlap = _simple_text_overlap(jd_text, cv_text)
+        except Exception:
+            overlap = 0.0
+        # overlap in experience text (evidence stronger if present in work/projects)
+        exp_cv_text = blocks.get("Experience", ("", ""))[1]
+        try:
+            overlap_in_exp = _simple_text_overlap(jd_text, exp_cv_text)
+        except Exception:
+            overlap_in_exp = 0.0
+
+        if section_result.get("score", 0.0) == 0.0:
+            # Knowledge/Skills get stronger fallback logic
+            if section in ("Knowledge", "Skills"):
+                if overlap > 0.0 and overlap_in_exp > 0.0:
+                    # confident evidence in experience: scale overlap into 0.3-0.8
+                    adjusted = max(0.3, min(0.8, float(overlap)))
+                    note = f"Fallback: lexical overlap {round(overlap*100,2)}% in experience"
+                elif overlap > 0.0:
+                    # lexical match but not in experience: give partial credit
+                    adjusted = max(0.2, min(0.7, float(overlap)))
+                    note = f"Fallback: lexical overlap {round(overlap*100,2)}% (non-experience)"
+                else:
+                    # no lexical overlap but JD/CV section present -> tiny floor
+                    adjusted = 0.1
+                    note = "Fallback: JD and CV both present; small floor applied"
+            else:
+                # Other sections (Values, Experience, Certifications, Additional)
+                if overlap > 0.0:
+                    adjusted = max(0.15, min(0.6, float(overlap)))
+                    note = f"Fallback: lexical overlap {round(overlap*100,2)}%"
+                else:
+                    adjusted = 0.05
+                    note = "Fallback: JD and CV both present; minimal floor applied"
+
+            # Apply the adjusted non-zero score and note the reason
+            section_result["score"] = adjusted
+            reason = section_result.get("reason", "") or ""
+            section_result["reason"] = (reason + " | " + note).strip(" |")
+
+        # Truncate reason to one sentence and <= 30 words (SECTION_SYSTEM requirement)
+        def _truncate_reason(text: str) -> str:
+            if not text:
+                return text
+            # Take first sentence by splitting on period, semicolon or newline
+            first = re.split(r"[\.;\n]", text.strip())[0].strip()
+            words = first.split()
+            if len(words) <= 30:
+                return first
+            return " ".join(words[:30])
+
+        section_result["reason"] = _truncate_reason(section_result.get("reason", ""))
+
+        # Build clean per-section output: only include the detailed fields for
+        # Knowledge and Experience sections as requested.
+        clean: Dict[str, Any] = {
+            "section": section,
+            "score": section_result.get("score", 0.0),
+            "matches": section_result.get("matches", []),
+            "gaps": section_result.get("gaps", []),
+        }
+
+        if section == "Experience":
+            clean.update({
+                "experience_relevance": section_result.get("experience_relevance"),
+                "meets_required_years": section_result.get("meets_required_years"),
+                "years_required": section_result.get("years_required"),
+                "years_evidence": section_result.get("years_evidence"),
+                "degree_field_fit": section_result.get("degree_field_fit"),
+                "reason": section_result.get("reason", ""),
+            })
+        elif section == "Knowledge":
+            clean.update({
+                "degree_field_fit": section_result.get("degree_field_fit"),
+                "reason": section_result.get("reason", ""),
+            })
+
+        section_scores[section] = clean
 
     overall = 0.0
     for section, res in section_scores.items():
-        overall += (res["score"] / 100.0) * w[section]
+        overall += (res["score"]) * w[section]
+    # Report overall score as percentage out of 100 per user request
     overall_score = round(overall * 100.0, 2)
 
     recs = compute_recommendations(section_scores, top_k=8)
@@ -448,15 +746,31 @@ def match_and_score(cv: Dict[str, Any], jd: Dict[str, Any], model: str, weights:
 def main():
     import argparse
     ap = argparse.ArgumentParser(description="Match CV vs JD and score with section weights using Groq (OpenAI-compatible).")
-    ap.add_argument("--cv", default=r"D:\Groq_match\outputs\CV_output\CV - Shashika Rathnayake(SE) - Intern (1).json")
-    ap.add_argument("--jd", default=r"D:\Groq_match\outputs\JD_output\JD Template 1_jd.json")
+    ap.add_argument("--cv", default=None, help="Path to CV JSON (or picker if omitted)")
+    ap.add_argument("--jd", default=None, help="Path to JD JSON (or picker if omitted)")
     ap.add_argument("--out", default=None, help="Path to save report JSON; default stdout")
     ap.add_argument("--model", default=None, help="Model (env LLM_MODEL/OPENAI_MODEL/GROQ_MODEL or default llama-3.1-8b-instant)")
     ap.add_argument("--weights", default=None, help="JSON string overriding weights by section")
+    ap.add_argument("--debug", action="store_true", help="Enable debug output")
     args = ap.parse_args()
 
-    cv = read_json(args.cv)
-    jd = read_json(args.jd)
+    # Debug output disabled
+    os.environ["DEBUG_API"] = "0"
+    os.environ["DEBUG_MATCH"] = "0"
+
+    # Check for API key before loading files
+    if not API_KEY:
+        raise SystemExit(
+            "Missing API key. Please set environment variables:\n"
+            "$env:GROQ_API_KEY='your-key-here'\n"
+            "Optional: $env:OPENAI_BASE_URL='https://api.groq.com/openai/v1'"
+        )
+
+    cv_path = args.cv or pick_json_file("Select CV JSON")
+    jd_path = args.jd or pick_json_file("Select JD JSON")
+    if not cv_path or not jd_path:
+        raise SystemExit("No file selected for CV or JD.")
+    cv = read_json(cv_path); jd = read_json(jd_path)
 
     model = (
         args.model
