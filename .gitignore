@@ -1,4 +1,3 @@
-.env
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]
@@ -31,7 +30,6 @@ env/
 .venv/
 
 # VS Code
-.vscode/
 
 # PyCharm
 .idea/
@@ -45,3 +43,5 @@ env/
 # OS files
 .DS_Store
 Thumbs.db
+config.bat
+node_modules
