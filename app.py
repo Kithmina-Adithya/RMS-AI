@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 import extract_cv
 import extract_jd
+import extract_personal
 import predict_score
 
 app = FastAPI(title="CV ↔ JD Extract & Score (Groq-compatible)")
@@ -81,6 +82,17 @@ async def api_extract_jd(file: UploadFile = File(...), model: Optional[str] = Fo
         raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"JD extraction failed: {e}")
+
+@app.post("/api/extract/personal")
+async def api_extract_personal(file: UploadFile = File(...), model: Optional[str] = Form(None)):
+    try:
+        text = _to_text_from_upload(file, extract_personal)
+        result = extract_personal.extract_personal_info(text, model=_model_fallback(model))
+        return JSONResponse(result)
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Personal extraction failed: {e}")
 
 @app.post("/api/score")
 async def api_score(
