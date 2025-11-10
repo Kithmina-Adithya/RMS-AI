@@ -1,0 +1,131 @@
+{
+  "weights": {
+    "Knowledge": 0.15,
+    "Skills": 0.4,
+    "Values": 0.05,
+    "Experience": 0.3,
+    "Certifications": 0.08,
+    "Additional": 0.02
+  },
+  "section_scores": {
+    "Knowledge": {
+      "section": "Knowledge",
+      "score": 0.45499999999999996,
+      "matches": [
+        "data science",
+        "business analytics",
+        "data pipelines",
+        "data preprocessing",
+        "deep learning",
+        "geospatial data analytics",
+        "integration",
+        "machine learning",
+        "model deployment",
+        "real-time analytics",
+        "timeseries forecasting"
+      ],
+      "gaps": [
+        "data science & business analytics (no explicit field fit)"
+      ],
+      "degree_field_fit": "partial",
+      "reason": "Partial degree field fit due to unrelated business administration degree and ongoing data science degree"
+    },
+    "Skills": {
+      "section": "Skills",
+      "score": 0.85,
+      "matches": [
+        "anaconda",
+        "google colab",
+        "matplotlib",
+        "mysql",
+        "numpy",
+        "opencv",
+        "pandas",
+        "pyspark",
+        "python",
+        "scikit-learn",
+        "tensorflow"
+      ],
+      "gaps": [
+        "arcgis",
+        "excell",
+        "google earth pro",
+        "keras",
+        "power bi",
+        "pycharm",
+        "qgis",
+        "r",
+        "face_recognition"
+      ]
+    },
+    "Values": {
+      "section": "Values",
+      "score": 0.95,
+      "matches": [
+        "leadership",
+        "teamwork",
+        "adaptability",
+        "ownership",
+        "problem solving",
+        "critical thinking",
+        "analytical mindset",
+        "communication",
+        "stakeholder engagement",
+        "research",
+        "continuous learning",
+        "agile"
+      ],
+      "gaps": []
+    },
+    "Experience": {
+      "section": "Experience",
+      "score": 0.85,
+      "matches": [
+        "python",
+        "sql",
+        "pyspark",
+        "geospatial data analytics",
+        "timeseries forecasting",
+        "machine learning",
+        "data science & business analytics"
+      ],
+      "gaps": [
+        "model deployment",
+        "integration",
+        "data preprocessing"
+      ],
+      "experience_relevance": "related",
+      "meets_required_years": true,
+      "years_required": "3+ years",
+      "years_evidence": "~1 year as Frontend Developer @ <org>",
+      "degree_field_fit": null,
+      "reason": "Strong experience in relevant domains, including geospatial data analytics, timeseries forecasting, and machine learning, with a solid background in model deployment, integration, and data preprocessing"
+    },
+    "Certifications": {
+      "section": "Certifications",
+      "score": 0.6,
+      "matches": [],
+      "gaps": [
+        "Convolutional Neural Networks in TensorFlow",
+        "Natural Language Processing in TensorFlow"
+      ]
+    },
+    "Additional": {
+      "section": "Additional",
+      "score": 0.18867924528301888,
+      "matches": [],
+      "gaps": []
+    }
+  },
+  "overall_score": 76.25,
+  "recommendations": [
+    "Address gap in Knowledge: data science & business analytics (no explicit field fit)",
+    "Address gap in Skills: arcgis",
+    "Address gap in Skills: excell",
+    "Address gap in Skills: google earth pro",
+    "Address gap in Skills: keras",
+    "Address gap in Skills: power bi",
+    "Address gap in Skills: pycharm",
+    "Address gap in Skills: qgis"
+  ]
+}

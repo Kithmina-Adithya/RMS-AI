@@ -1,0 +1,319 @@
+{
+    "Knowledge": [
+        {
+            "degree": "BSc (Hons) Data Science & Business Analytics",
+            "field": "Data Science & Business Analytics",
+            "institution": "General Sir John Kotelawala Defense University",
+            "location": "Ratmalana, Sri Lanka",
+            "start_date": "2022",
+            "end_date": "2026",
+            "ongoing": true,
+            "gpa": "3.1 / 4.0",
+            "honors": [],
+            "notable_courses": [],
+            "thesis": null
+        },
+        {
+            "degree": "Bachelor of Business Administration",
+            "field": "Business Administration",
+            "institution": "Anuradhapura Central College",
+            "location": "Anuradhapura, Sri Lanka",
+            "start_date": "2012",
+            "end_date": "2020",
+            "ongoing": false,
+            "gpa": null,
+            "honors": [],
+            "notable_courses": [],
+            "thesis": null
+        }
+    ],
+    "Skills": {
+        "categories": [
+            {
+                "name": "Programming",
+                "items": [
+                    "Python",
+                    "R",
+                    "SQL",
+                    "Pandas",
+                    "NumPy",
+                    "Matplotlib",
+                    "Scikit-Learn"
+                ]
+            },
+            {
+                "name": "Machine Learning",
+                "items": [
+                    "Regression",
+                    "Classification",
+                    "Clustering",
+                    "TimeSeries Analysis",
+                    "forecast"
+                ]
+            },
+            {
+                "name": "Audio Classification",
+                "items": [
+                    "Librosa",
+                    "TensorFlow"
+                ]
+            },
+            {
+                "name": "Tools",
+                "items": [
+                    "Jupyter Notebook",
+                    "Anaconda",
+                    "Google Colab",
+                    "Excel",
+                    "Power BI"
+                ]
+            },
+            {
+                "name": "Databases",
+                "items": [
+                    "MySQL"
+                ]
+            },
+            {
+                "name": "Big Data/Streaming",
+                "items": [
+                    "PySpark"
+                ]
+            },
+            {
+                "name": "Visualization",
+                "items": [
+                    "OpenCV"
+                ]
+            },
+            {
+                "name": "MLOps/DevOps",
+                "items": [
+                    "Haar Cascades"
+                ]
+            },
+            {
+                "name": "Testing/CI/CD",
+                "items": []
+            },
+            {
+                "name": "Infra as Code",
+                "items": []
+            },
+            {
+                "name": "OS/Shell",
+                "items": []
+            },
+            {
+                "name": "Security",
+                "items": []
+            },
+            {
+                "name": "Other",
+                "items": []
+            }
+        ],
+        "flat": [
+            "Anaconda",
+            "Classification",
+            "Clustering",
+            "Excel",
+            "Google Colab",
+            "Haar Cascades",
+            "Jupyter Notebook",
+            "Librosa",
+            "Matplotlib",
+            "MySQL",
+            "NumPy",
+            "OpenCV",
+            "Pandas",
+            "Power BI",
+            "PySpark",
+            "Python",
+            "R",
+            "Regression",
+            "SQL",
+            "Scikit-Learn",
+            "TensorFlow",
+            "TimeSeries Analysis",
+            "forecast"
+        ]
+    },
+    "Values": [
+        "leadership",
+        "teamwork",
+        "adaptability",
+        "attention to detail",
+        "ownership",
+        "problem solving",
+        "critical thinking",
+        "analytical mindset",
+        "communication",
+        "stakeholder engagement",
+        "research",
+        "continuous learning",
+        "agile"
+    ],
+    "Experience": {
+        "ProjectExperiences": [
+            {
+                "title": "Youtube Music trend Analysis, Prediction of Trends in Streaming Platform Music Videos by Using Songs Emotion evocation detection",
+                "organization": null,
+                "start_date": "01/2025",
+                "end_date": "present",
+                "ongoing": true,
+                "tech_stack": [
+                    "Python",
+                    "SQL",
+                    "PySpark",
+                    "YouTube API",
+                    "Deep Learning"
+                ],
+                "summary": null,
+                "bullets": [
+                    "Developed a music trend forecasting model by analyzing historical streaming data and audience engagement patterns.",
+                    "Extracted audio features to predict future music trends using deep learning techniques.",
+                    "Utilized YouTube API for real-time data extraction and feature engineering to enhance prediction accuracy."
+                ]
+            },
+            {
+                "title": "Urban Flood Risk Analysis Using Spatial Data",
+                "organization": null,
+                "start_date": "01/2025",
+                "end_date": "present",
+                "ongoing": true,
+                "tech_stack": [
+                    "ArcGIS",
+                    "Google Earth Pro",
+                    "Machine Learning"
+                ],
+                "summary": null,
+                "bullets": [
+                    "Conducted spatial data analysis to identify flood-prone areas near the Kelani River, Sri Lanka.",
+                    "Integrated GIS tools (QGIS, ArcGIS) with machine learning models to assess flood risk levels using historical flood data.",
+                    "Visualized flood risk data through interactive maps to support urban planning and disaster management efforts."
+                ]
+            },
+            {
+                "title": "Face Recognition-Based Attendance System",
+                "organization": null,
+                "start_date": "02/2025",
+                "end_date": "05/2025",
+                "ongoing": false,
+                "tech_stack": [
+                    "PyCharm",
+                    "face_recognition",
+                    "Numpy",
+                    "Pandas",
+                    "OpenCV"
+                ],
+                "summary": null,
+                "bullets": [
+                    "Developed a robust Python-based facial recognition system for automated attendance tracking.",
+                    "Implemented deep learning algorithms to enhance accuracy and recognition speed.",
+                    "Designed a user-friendly interface with real-time attendance logging and reporting features."
+                ]
+            },
+            {
+                "title": "Sri Lankan Tourism Forecasting, Comparative analysis of forecasting methods for predicting future tourist arrivals in Sri lanka",
+                "organization": null,
+                "start_date": "01/2024",
+                "end_date": "12/2024",
+                "ongoing": false,
+                "tech_stack": [
+                    "Microsoft Excel",
+                    "R",
+                    "Python",
+                    "Pandas",
+                    "NumPy",
+                    "Matplotlib",
+                    "Statsmodels",
+                    "Scikitlearn",
+                    "TensorFlow/Keras"
+                ],
+                "summary": null,
+                "bullets": [
+                    "Integrated time-series analysis (SARIMA), deep learning (LSTM), and statistical regression (MLR) to predict future tourist arrivals in Sri Lanka.",
+                    "Processed large datasets and performed feature engineering to optimize model performance.",
+                    "Conducted comprehensive time series analysis to improve forecasting accuracy."
+                ]
+            },
+            {
+                "title": "Face Beauty Assessment",
+                "organization": null,
+                "start_date": "05/2024",
+                "end_date": "08/2024",
+                "ongoing": false,
+                "tech_stack": [
+                    "Python",
+                    "OpenCV",
+                    "NumPy",
+                    "Haar Cascades"
+                ],
+                "summary": null,
+                "bullets": [
+                    "Developed a Python-based facial beauty assessment system using computer vision, incorporating real-time face, eye, and smile detection with Haar Cascades.",
+                    "Implemented a beauty scoring system based on facial symmetry, brightness, and feature prominence, with user options to save enhanced images or retake assessments."
+                ]
+            }
+        ],
+        "WorkExperiences": [
+            {
+                "role": null,
+                "company": null,
+                "location": "Ratmalana, Sri Lanka",
+                "start_date": "2022",
+                "end_date": "2026",
+                "ongoing": true,
+                "summary": null,
+                "bullets": [
+                    "Final year undergraduate in Business Analytics and Data Science in General Sir John Kotelawala Defense University with hands on experience in geospatial data analytics, timeseries forecasting, and machine learning.",
+                    "Competent in Python, SQL, and PySpark, with a solid background in model deployment, integration, and data preprocessing.",
+                    "Extremely driven to support real-time analytics and effective data pipelines in a team setting."
+                ]
+            }
+        ]
+    },
+    "Certifications": [
+        {
+            "name": "Meta Back-End Developer Certificate",
+            "issuer": "DeepLearning.AI",
+            "date": null,
+            "credential_id": null,
+            "url": null
+        },
+        {
+            "name": "DeepLearning.AI TensorFlow Developer",
+            "issuer": "DeepLearning.AI",
+            "date": "2024",
+            "credential_id": null,
+            "url": null
+        },
+        {
+            "name": "Business Analysis & Process Management",
+            "issuer": "Coursera",
+            "date": "2025",
+            "credential_id": null,
+            "url": null
+        }
+    ],
+    "Additional": {
+        "languages": [
+            "English",
+            "Sinhala",
+            "Tamil"
+        ],
+        "awards": [],
+        "publications": [],
+        "volunteering": [],
+        "interests": [],
+        "links": [
+            "linkedin.com/in/ravindugajasinghe -ba5452237",
+            "github.com/Ravindupramod"
+        ],
+        "other": [
+            "email: ravindupramod6@gmail.com",
+            "phone: 0779084494"
+        ]
+    }
+}

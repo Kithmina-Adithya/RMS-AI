@@ -1,0 +1,261 @@
+{
+    "Knowledge": {
+        "degree_levels": [
+            "Bachelor's"
+        ],
+        "fields": [
+            "Business Analytics",
+            "Computer Science",
+            "Data Science"
+        ],
+        "domain_knowledge": [
+            "data pipelines",
+            "data preprocessing",
+            "deep learning",
+            "geospatial data analytics",
+            "integration",
+            "machine learning",
+            "model deployment",
+            "real-time analytics",
+            "timeseries forecasting"
+        ],
+        "nice_to_have": []
+    },
+    "Skills": {
+        "categories": [
+            {
+                "name": "Programming Languages",
+                "items": [
+                    "Python",
+                    "R"
+                ]
+            },
+            {
+                "name": "Libraries/Frameworks",
+                "items": [
+                    "Pandas",
+                    "NumPy",
+                    "Matplotlib",
+                    "Scikit-Learn",
+                    "TensorFlow",
+                    "Keras",
+                    "PySpark",
+                    "face_recognition",
+                    "OpenCV"
+                ]
+            },
+            {
+                "name": "Tools/Platforms",
+                "items": [
+                    "Jupyter Notebook",
+                    "Anaconda",
+                    "Google Colab",
+                    "Excell",
+                    "Power BI",
+                    "QGIS",
+                    "ArcGIS",
+                    "Google Earth Pro",
+                    "PyCharm"
+                ]
+            },
+            {
+                "name": "Databases",
+                "items": [
+                    "MySQL"
+                ]
+            },
+            {
+                "name": "Cloud",
+                "items": []
+            },
+            {
+                "name": "MLOps",
+                "items": []
+            },
+            {
+                "name": "Security",
+                "items": []
+            },
+            {
+                "name": "Other",
+                "items": []
+            }
+        ],
+        "flat": [
+            "Anaconda",
+            "ArcGIS",
+            "Excell",
+            "Google Colab",
+            "Google Earth Pro",
+            "Jupyter Notebook",
+            "Keras",
+            "Matplotlib",
+            "MySQL",
+            "NumPy",
+            "OpenCV",
+            "Pandas",
+            "Power BI",
+            "PyCharm",
+            "PySpark",
+            "Python",
+            "QGIS",
+            "R",
+            "Scikit-Learn",
+            "TensorFlow",
+            "face_recognition"
+        ]
+    },
+    "Values": [
+        {
+            "name": "Problem solving",
+            "evidence": null
+        },
+        {
+            "name": "Attention to Detail",
+            "evidence": null
+        },
+        {
+            "name": "Critical Thinking & Analytical Mindset",
+            "evidence": null
+        },
+        {
+            "name": "Adaptability",
+            "evidence": null
+        },
+        {
+            "name": "Communication & Stakeholder Engagement",
+            "evidence": null
+        },
+        {
+            "name": "Research & Continuous Learning",
+            "evidence": null
+        },
+        {
+            "name": "Teamwork & Collaboration",
+            "evidence": null
+        },
+        {
+            "name": "Agile",
+            "evidence": null
+        }
+    ],
+    "Experience": {
+        "requirements": [
+            {
+                "years": "3+ years",
+                "area": null,
+                "description": "Competent in Python, SQL, and PySpark, with a solid background in model deployment, integration, and data preprocessing."
+            },
+            {
+                "years": "5+ years of X",
+                "area": "Data Science & Business Analytics",
+                "description": null
+            },
+            {
+                "years": "01/2025 - present",
+                "area": null,
+                "description": "Hands on experience in geospatial data analytics, timeseries forecasting, and machine learning."
+            },
+            {
+                "years": "01/2024 - 12/2024",
+                "area": null,
+                "description": "Integrated time-series analysis (SARIMA), deep learning (LSTM), and statistical regression (MLR) to predict future tourist arrivals in Sri Lanka."
+            },
+            {
+                "years": "05/2024 - 08/2024",
+                "area": null,
+                "description": "Developed a Python-based facial beauty assessment system using computer vision, incorporating real-time face, eye, and smile detection with Haar Cascades."
+            },
+            {
+                "years": "02/2025 - 05/2025",
+                "area": null,
+                "description": "Developed a robust Python-based facial recognition system for automated attendance tracking."
+            }
+        ],
+        "responsibilities": [
+            "Developed a music trend forecasting model by analyzing historical streaming data and audience engagement patterns.",
+            "Extracted audio features to predict future music trends using deep learning techniques.",
+            "Utilized YouTube API for real-time data extraction and feature engineering to enhance prediction accuracy.",
+            "Conducted spatial data analysis to identify flood-prone areas near the Kelani River, Sri Lanka.",
+            "Integrated GIS tools (QGIS, ArcGIS) with machine learning models to assess flood risk levels using historical flood data.",
+            "Visualized flood risk data through interactive maps to support urban planning and disaster management efforts.",
+            "Developed a robust Python-based facial recognition system for automated attendance tracking.",
+            "Implemented deep learning algorithms to enhance accuracy and recognition speed.",
+            "Designed a user-friendly interface with real-time attendance logging and reporting features.",
+            "Integrated time-series analysis (SARIMA), deep learning (LSTM), and statistical regression (MLR) to predict future tourist arrivals in Sri Lanka.",
+            "Processed large datasets and performed feature engineering to optimize model performance.",
+            "Conducted comprehensive time series analysis to improve forecasting accuracy.",
+            "Developed a Python-based facial beauty assessment system using computer vision, incorporating real-time face, eye, and smile detection with Haar Cascades.",
+            "Implemented a beauty scoring system based on facial symmetry, brightness, and feature prominence, with user options to save enhanced images or retake assessments."
+        ]
+    },
+    "Certifications": [
+        {
+            "name": "Meta Back-End Developer Certificate",
+            "issuer": "DeepLearning.AI",
+            "required": null,
+            "credential_id": null
+        },
+        {
+            "name": "DeepLearning.AI TensorFlow Developer",
+            "issuer": "DeepLearning.AI",
+            "required": null,
+            "credential_id": null
+        },
+        {
+            "name": "Business Analysis & Process Management",
+            "issuer": "Coursera",
+            "required": null,
+            "credential_id": null
+        },
+        {
+            "name": "Convolutional Neural Networks in TensorFlow, DeepLearning.AI",
+            "issuer": "DeepLearning.AI",
+            "required": null,
+            "credential_id": null
+        },
+        {
+            "name": "Natural Language Processing in TensorFlow, DeepLearning.AI",
+            "issuer": "Coursera",
+            "required": null,
+            "credential_id": null
+        }
+    ],
+    "Additional": {
+        "department": "Department of Computational Mathematics, General Sir John Kotelawala Defence University",
+        "designation": null,
+        "reports_to": null,
+        "supervises": [],
+        "authority": [],
+        "substitute_for": null,
+        "tools_platforms": [
+            "Anaconda",
+            "ArcGIS",
+            "Excell",
+            "Google Colab",
+            "Google Earth Pro",
+            "Jupyter Notebook",
+            "Microsoft Excel",
+            "MySQL",
+            "Numpy",
+            "OpenCV",
+            "Pandas",
+            "Power BI",
+            "PyCharm",
+            "Python",
+            "R",
+            "face_recognition"
+        ],
+        "cloud": [],
+        "links": [
+            "github.com/Ravindupramod",
+            "linkedin.com/in/ravindugajasinghe -ba5452237"
+        ],
+        "other": [
+            "Batch Representative, KDU 39 intake DSBA",
+            "English LiteracyClub KDU",
+            "IEEE Studpro 7.0, IEEE National Project",
+            "IEEE Y2n Pro, IEEE National Project"
+        ]
+    }
+}
